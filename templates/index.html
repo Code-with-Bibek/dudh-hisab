@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dudh Hisab</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:900px;margin:0 auto;padding:16px;background:#f7f5ef;color:#222}
+h1{color:#14532d} h2{color:#14532d;border-top:2px solid #d6d3c8;padding-top:12px}
+.card{background:#fff;border:1px solid #d6d3c8;border-radius:8px;padding:14px;margin:12px 0}
+label{display:block;margin:8px 0 2px;font-weight:600}
+input,select,button{padding:8px;font-size:16px;width:100%;box-sizing:border-box}
+button{background:#14532d;color:#fff;border:0;border-radius:6px;cursor:pointer;margin-top:10px}
+button.secondary{background:#666}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}
+.tabs button{width:auto;margin-right:6px;background:#e5e0d0;color:#222}
+.tabs button.active{background:#14532d;color:#fff}
+.hidden{display:none}
+.note{font-size:14px;color:#555}
+</style>
+</head>
+<body>
+<h1>Dudh Hisab</h1>
+<p class="note">Milk collection and farmer payment ledger for a Nepali dairy centre. Works offline. No data leaves this computer.</p>
+
+<div id="login" class="card">
+  <h2>Login</h2>
+  <label>Username</label><input id="username" value="admin">
+  <label>Password</label><input id="password" type="password" placeholder="Your password">
+  <button onclick="login()">Login</button>
+  <p class="note" id="loginMsg"></p>
+  <p class="note">Sample logins: admin and collector. Set their passwords with DUDH_ADMIN_PASSWORD and DUDH_COLLECTOR_PASSWORD before the first run, or use the generated passwords printed during seeding. There is no default password.</p>
+</div>
+
+<div id="app" class="hidden">
+  <p><span id="who"></span> <button class="secondary" onclick="location.reload()">Logout and reload</button></p>
+  <div class="tabs">
+    <button class="active" onclick="showTab('collect',this)">Collect milk</button>
+    <button onclick="showTab('bills',this)">Bills</button>
+    <button onclick="showTab('buyers',this)">Buyer dues</button>
+    <button onclick="showTab('recent',this)">Recent collections</button>
+  </div>
+
+  <div id="tab-collect" class="card">
+    <h2>Collect milk</h2>
+    <label>Farmer</label><select id="farmer"></select>
+    <label>Date (AD, YYYY-MM-DD)</label><input id="cdate" value="2026-12-10">
+    <label>Date (BS, as on your calendar, optional)</label><input id="cdatebs" value="2083-08-25" placeholder="2083-08-25">
+    <label>Shift</label><select id="shift"><option>morning</option><option>evening</option></select>
+    <label>Litres</label><input id="litres" type="number" step="0.1" value="10">
+    <label>Fat</label><input id="fat" type="number" step="0.1" value="4.2">
+    <label>SNF</label><input id="snf" type="number" step="0.1" value="8.6">
+    <label>CLR (only if your chart uses CLR)</label><input id="clr" type="number" step="0.1" placeholder="leave blank">
+    <button onclick="addCollection()">Save collection</button>
+    <p class="note" id="collectMsg"></p>
+  </div>
+
+  <div id="tab-bills" class="card hidden">
+    <h2>Bills for a cycle</h2>
+    <label>Start (AD)</label><input id="bstart" value="2026-11-25">
+    <label>End (AD)</label><input id="bend" value="2026-12-08">
+    <button onclick="loadBills()">Load bills</button>
+    <button class="secondary" onclick="exportBills()">Download bills as CSV</button>
+    <div id="bills"></div>
+  </div>
+
+  <div id="tab-buyers" class="card hidden">
+    <h2>Buyer dues</h2>
+    <p class="note">What the buyers (DDC, private dairies) owe this centre. This is the trail that paper books lose.</p>
+    <div id="dues"></div>
+    <div id="dispatches"></div>
+  </div>
+
+  <div id="tab-recent" class="card hidden">
+    <h2>Recent collections</h2>
+    <div id="recent"></div>
+  </div>
+</div>
+
+<script>
+async function api(path, opts){
+  const r = await fetch(path, opts);
+  const t = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(t.error || ('failed ' + r.status));
+  return t;
+}
+async function login(){
+  try{
+    const d = await api('/api/login', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username: document.getElementById('username').value, password: document.getElementById('password').value})});
+    document.getElementById('login').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    document.getElementById('who').textContent = 'Logged in as ' + d.username + ' (' + d.role + ')';
+    loadFarmers(); loadRecent(); loadDues();
+  }catch(e){ document.getElementById('loginMsg').textContent = e.message; }
+}
+function showTab(name, btn){
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['collect','bills','buyers','recent'].forEach(n=>document.getElementById('tab-'+n).classList.toggle('hidden', n!==name));
+  if(name==='recent') loadRecent();
+  if(name==='buyers') loadDues();
+}
+async function loadFarmers(){
+  const list = await api('/api/farmers?centre_id=1');
+  document.getElementById('farmer').innerHTML = list.map(f=>`<option value="${f.id}">${f.code} ${f.name} (${f.milk_type})</option>`).join('');
+}
+async function addCollection(){
+  const body = {centre_id:1, farmer_id: parseInt(document.getElementById('farmer').value),
+    date_ad: document.getElementById('cdate').value, date_bs: document.getElementById('cdatebs').value,
+    shift: document.getElementById('shift').value, litres: parseFloat(document.getElementById('litres').value),
+    fat: parseFloat(document.getElementById('fat').value), snf: parseFloat(document.getElementById('snf').value)};
+  const clr = document.getElementById('clr').value;
+  if(clr) body.clr = parseFloat(clr);
+  try{
+    const d = await api('/api/collections', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    document.getElementById('collectMsg').textContent = 'Saved. Rate NPR ' + d.rate_per_litre + ' per litre, amount NPR ' + d.amount + '.';
+    loadRecent();
+  }catch(e){ document.getElementById('collectMsg').textContent = e.message; }
+}
+async function loadBills(){
+  const s = document.getElementById('bstart').value, e = document.getElementById('bend').value;
+  const list = await api(`/api/bills?centre_id=1&start=${s}&end=${e}`);
+  let html = '<table><tr><th>Farmer</th><th>Litres</th><th>Earned</th><th>Deductions</th><th>Payments</th><th>Opening</th><th>Closing due</th></tr>';
+  for(const row of list){
+    const b = row.bill;
+    html += `<tr><td>${row.farmer.code} ${row.farmer.name}</td><td>${b.litres}</td><td>${b.earned}</td><td>${b.deductions}</td><td>${b.payments}</td><td>${b.opening_balance}</td><td><b>${b.closing_balance}</b></td></tr>`;
+  }
+  document.getElementById('bills').innerHTML = html + '</table>';
+}
+function exportBills(){
+  const s = document.getElementById('bstart').value, e = document.getElementById('bend').value;
+  window.location = `/api/export/bills.csv?centre_id=1&start=${s}&end=${e}`;
+}
+async function loadDues(){
+  const d = await api('/api/buyer-dues');
+  document.getElementById('dues').innerHTML = '<p><b>Total owed by buyers: NPR ' + d.total_due + '</b></p>' +
+    Object.entries(d.per_buyer).map(([k,v])=>`<p>${k}: NPR ${v}</p>`).join('');
+  const disp = await api('/api/dispatches');
+  document.getElementById('dispatches').innerHTML = '<table><tr><th>Buyer</th><th>Date</th><th>Litres</th><th>Amount</th></tr>' +
+    disp.map(x=>`<tr><td>${x.buyer_name}</td><td>${x.date_ad}</td><td>${x.litres}</td><td>${x.amount}</td></tr>`).join('') + '</table>';
+}
+async function loadRecent(){
+  const list = await api('/api/collections?centre_id=1&limit=20');
+  document.getElementById('recent').innerHTML = '<table><tr><th>Date</th><th>Farmer</th><th>Shift</th><th>Litres</th><th>Fat</th><th>SNF</th><th>Rate</th><th>Amount</th></tr>' +
+    list.map(c=>`<tr><td>${c.date_ad}</td><td>${c.farmer_code} ${c.farmer_name}</td><td>${c.shift}</td><td>${c.litres}</td><td>${c.fat}</td><td>${c.snf}</td><td>${c.rate_per_litre}</td><td>${c.amount}</td></tr>`).join('') + '</table>';
+}
+</script>
+</body>
+</html>
