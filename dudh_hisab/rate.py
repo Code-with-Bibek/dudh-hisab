@@ -3,7 +3,9 @@
 Price per litre is built from quality, never from memory:
   FAT_ONLY : rate = fat * fat_rate
   FAT_SNF  : rate = fat * fat_rate + snf * snf_rate
-  FAT_CLR  : snf is derived from CLR first, then FAT_SNF formula
+  FAT_CLR  : snf is always derived from CLR first, then FAT_SNF formula.
+  An entered SNF on a FAT_CLR chart is ignored (the derived value is
+  stored instead), so CLR is never silently discarded.
   FIXED    : rate = fixed_rate
 
 Units, stated plainly so a centre can check them against its buyer chart:
@@ -55,7 +57,7 @@ def rate_per_litre(method, fat=None, snf=None, clr=None,
     if method == "FAT_CLR":
         if clr is None:
             raise ValueError("clr is required for FAT_CLR method")
-        snf = snf_from_clr(clr, fat)
+        snf = snf_from_clr(clr, fat)  # derived SNF always wins on FAT_CLR
     if method == "FAT_ONLY":
         rate = float(fat) * float(fat_rate)
     else:

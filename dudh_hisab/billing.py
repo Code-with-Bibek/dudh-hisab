@@ -25,28 +25,46 @@ def cycle_bill(collections, deductions, payments, start, end):
 
     Collections use key 'amount'; deductions and payments use 'amount'.
     Returns a dict with litres, earned, deductions, payments, opening, closing.
+    Rows with an unparseable date are skipped and counted in
+    'skipped_rows' instead of breaking the whole bill (defence in depth:
+    writes now validate dates, but a bad row must never poison billing
+    for the whole centre again).
     """
     start_d = parse_date(start) if isinstance(start, str) else start
     end_d = parse_date(end) if isinstance(end, str) else end
     earned = deductions_in = payments_in = 0.0
     opening = 0.0
     litres = 0.0
+    skipped = 0
+    def _d(row):
+        nonlocal skipped
+        try:
+            return parse_date(row["date_ad"]) if isinstance(row["date_ad"], str) else row["date_ad"]
+        except (ValueError, TypeError, KeyError):
+            skipped += 1
+            return None
     for c in collections:
-        d = parse_date(c["date_ad"]) if isinstance(c["date_ad"], str) else c["date_ad"]
+        d = _d(c)
+        if d is None:
+            continue
         if start_d <= d <= end_d:
             earned += float(c["amount"])
             litres += float(c["litres"])
         elif d < start_d:
             opening += float(c["amount"])
     for x in deductions:
-        d = parse_date(x["date_ad"]) if isinstance(x["date_ad"], str) else x["date_ad"]
+        d = _d(x)
+        if d is None:
+            continue
         amt = float(x["amount"])
         if start_d <= d <= end_d:
             deductions_in += amt
         elif d < start_d:
             opening -= amt
     for p in payments:
-        d = parse_date(p["date_ad"]) if isinstance(p["date_ad"], str) else p["date_ad"]
+        d = _d(p)
+        if d is None:
+            continue
         amt = float(p["amount"])
         if start_d <= d <= end_d:
             payments_in += amt
@@ -60,6 +78,7 @@ def cycle_bill(collections, deductions, payments, start, end):
         "payments": round(payments_in, 2),
         "opening_balance": round(opening, 2),
         "closing_balance": round(closing, 2),
+        "skipped_rows": skipped,
     }
 
 

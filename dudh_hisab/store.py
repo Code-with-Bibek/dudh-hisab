@@ -1,11 +1,10 @@
 """SQLite store. All queries are parameterised. No string built SQL
 with user input anywhere in this file.
 
-BS dates: the operator enters the Bikram Sambat date as printed on
-their own calendar (for example 2083-08-15). Dudh Hisab stores it
-exactly as entered and never computes a BS date from an AD date,
-because a wrong conversion would put the wrong date on a farmer
-bill. AD is the canonical date for sorting and billing.
+BS dates: v2 auto-fills BS from AD using the verified 2083 lookup
+table in dudh_hisab/bs.py (never a formula), and the operator can
+still correct it. AD is the canonical date for sorting and billing;
+BS is display only. Dates outside 2083 keep operator-entered text.
 """
 
 import sqlite3
@@ -85,6 +84,16 @@ CREATE TABLE IF NOT EXISTS audit (
   username TEXT, action TEXT NOT NULL, detail TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS meta (
+  key TEXT PRIMARY KEY, value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS expenses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  centre_id INTEGER NOT NULL REFERENCES centres(id),
+  date_ad TEXT NOT NULL, date_bs TEXT,
+  kind TEXT NOT NULL, amount REAL NOT NULL CHECK (amount > 0),
+  note TEXT, created_by TEXT
+);
 CREATE INDEX IF NOT EXISTS idx_collections_farmer_date
   ON collections (farmer_id, date_ad, shift);
 CREATE INDEX IF NOT EXISTS idx_collections_centre_date
@@ -92,10 +101,14 @@ CREATE INDEX IF NOT EXISTS idx_collections_centre_date
 """
 
 
+SCHEMA_VERSION = 2
+
 def connect(path):
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA busy_timeout = 30000")
     return conn
 
 
@@ -103,9 +116,54 @@ def init_db(path):
     conn = connect(path)
     try:
         conn.executescript(SCHEMA)
+        migrate(conn)
         conn.commit()
     finally:
         conn.close()
+
+
+def migrate(conn):
+    """Upgrade a v1 database to v2 in place. Safe to run repeatedly.
+
+    v2 changes: meta table with schema_version=2, expenses table,
+    centre_id on buyer_payments (v1 had none, so dues leaked across
+    centres), and corrected BS dates (v1 seed was off by one day:
+    2026-11-25 AD is 2083-08-09, not 2083-08-10). BS is recomputed
+    from AD with the verified 2083 table only where the stored BS
+    disagrees by exactly the known v1 offset or is invalid; rows
+    outside 2083 are left alone.
+    """
+    from .bs import ad_to_bs
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(buyer_payments)")]
+    if "centre_id" not in cols:
+        conn.execute("ALTER TABLE buyer_payments ADD COLUMN centre_id INTEGER NOT NULL DEFAULT 1")
+    conn.execute("INSERT OR IGNORE INTO meta (key, value) VALUES ('schema_version', ?)",
+                 (str(SCHEMA_VERSION),))
+    conn.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION),))
+    for table in ("collections", "deductions", "payments", "dispatches", "buyer_payments"):
+        try:
+            rows = conn.execute("SELECT id, date_ad, date_bs FROM %s" % table).fetchall()
+        except Exception:
+            continue
+        for row in rows:
+            correct = ad_to_bs(row["date_ad"])
+            if correct and row["date_bs"] != correct:
+                # Only fix rows that look like the v1 off-by-one seed
+                # (stored BS one day after the correct one) or are blank.
+                stored = row["date_bs"] or ""
+                if stored == "" or _bs_plus_one(correct) == stored:
+                    conn.execute("UPDATE %s SET date_bs=? WHERE id=?" % table,
+                                 (correct, row["id"]))
+    conn.execute("DELETE FROM sessions WHERE expires_at < strftime('%s','now')")
+
+
+def _bs_plus_one(bs):
+    from datetime import timedelta
+    from .bs import ad_to_bs, bs_to_ad
+    ad = bs_to_ad(bs)
+    if ad is None:
+        return None
+    return ad_to_bs(ad + timedelta(days=1))
 
 
 def audit(conn, username, action, detail=""):

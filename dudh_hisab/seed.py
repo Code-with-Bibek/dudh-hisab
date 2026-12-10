@@ -11,6 +11,7 @@ import secrets
 import sys
 from datetime import date, timedelta
 
+from .bs import ad_to_bs
 from .rate import amount_for, rate_per_litre, snf_from_clr, validate_quality
 from .security import hash_password
 from .store import connect, init_db
@@ -74,7 +75,7 @@ def seed(path):
             farmer_ids[code] = cur.lastrowid
         for day in range(14):
             day_date = start + timedelta(days=day)
-            bs = "2083-08-%02d" % (10 + day)
+            bs = ad_to_bs(day_date) or ""
             for code, name, milk_type in FARMERS:
                 if random.random() < 0.12:
                     continue
@@ -98,29 +99,29 @@ def seed(path):
         # Deductions and a payment in the cycle, so bills are not trivial.
         conn.execute(
             "INSERT INTO deductions (farmer_id, date_ad, date_bs, kind, amount, note) VALUES (?,?,?,?,?,?)",
-            (farmer_ids["F003"], "2026-11-30", "2083-08-15", "feed", 2500.0, "Cattle feed, November"),
+            (farmer_ids["F003"], "2026-11-30", "2083-08-14", "feed", 2500.0, "Cattle feed, November"),
         )
         conn.execute(
             "INSERT INTO deductions (farmer_id, date_ad, date_bs, kind, amount, note) VALUES (?,?,?,?,?,?)",
-            (farmer_ids["F001"], "2026-12-02", "2083-08-17", "advance", 5000.0, "Advance against December milk"),
+            (farmer_ids["F001"], "2026-12-02", "2083-08-16", "advance", 5000.0, "Advance against December milk"),
         )
         conn.execute(
             "INSERT INTO payments (farmer_id, date_ad, date_bs, amount, method, ref) VALUES (?,?,?,?,?,?)",
-            (farmer_ids["F001"], "2026-12-05", "2083-08-20", 8000.0, "esewa", "ESW-1001"),
+            (farmer_ids["F001"], "2026-12-05", "2083-08-19", 8000.0, "esewa", "ESW-1001"),
         )
         # Dispatches to buyers: DDC pays part, private dairy pays nothing yet.
         # This is the dues trail the research found missing in paper systems.
         conn.execute(
             "INSERT INTO dispatches (centre_id, buyer_name, date_ad, date_bs, litres, rate_per_litre, amount) VALUES (?,?,?,?,?,?,?)",
-            (centre_id, "Dairy Development Corporation", "2026-12-05", "2083-08-20", 1800.0, 72.0, 129600.0),
+            (centre_id, "Dairy Development Corporation", "2026-12-05", "2083-08-19", 1800.0, 72.0, 129600.0),
         )
         conn.execute(
             "INSERT INTO dispatches (centre_id, buyer_name, date_ad, date_bs, litres, rate_per_litre, amount) VALUES (?,?,?,?,?,?,?)",
-            (centre_id, "Chitwan Private Dairy", "2026-12-06", "2083-08-21", 950.0, 74.0, 70300.0),
+            (centre_id, "Chitwan Private Dairy", "2026-12-06", "2083-08-20", 950.0, 74.0, 70300.0),
         )
         conn.execute(
             "INSERT INTO buyer_payments (buyer_name, date_ad, date_bs, amount, method, ref) VALUES (?,?,?,?,?,?)",
-            ("Dairy Development Corporation", "2026-12-08", "2083-08-23", 60000.0, "bank", "DDC-5521"),
+            ("Dairy Development Corporation", "2026-12-08", "2083-08-22", 60000.0, "bank", "DDC-5521"),
         )
         conn.commit()
         print("seeded %s" % path)

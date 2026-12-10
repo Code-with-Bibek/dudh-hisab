@@ -3,148 +3,463 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dudh Hisab</title>
+<title>Dudh Hisab - Milk Ledger</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:900px;margin:0 auto;padding:16px;background:#f7f5ef;color:#222}
-h1{color:#14532d} h2{color:#14532d;border-top:2px solid #d6d3c8;padding-top:12px}
-.card{background:#fff;border:1px solid #d6d3c8;border-radius:8px;padding:14px;margin:12px 0}
-label{display:block;margin:8px 0 2px;font-weight:600}
-input,select,button{padding:8px;font-size:16px;width:100%;box-sizing:border-box}
-button{background:#14532d;color:#fff;border:0;border-radius:6px;cursor:pointer;margin-top:10px}
-button.secondary{background:#666}
+:root{--green:#14532d;--green2:#1b6b3a;--ink:#1f2937;--muted:#6b7280;--line:#e5e0d0;--bg:#f7f5ef;--card:#fff;--amber:#92400e;--red:#991b1b}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-size:16px}
+header{background:var(--green);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{font-size:20px;margin:0}
+header .sub{font-size:13px;opacity:.9}
+main{max-width:1100px;margin:0 auto;padding:12px 16px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0;overflow-x:auto}
+h2{color:var(--green);margin:0 0 10px;font-size:19px}
+h3{margin:14px 0 8px;font-size:16px}
+label{display:block;margin:10px 0 3px;font-weight:600;font-size:14px}
+input,select,textarea{padding:9px;font-size:16px;width:100%;border:1px solid #cbd5c9;border-radius:6px;background:#fff}
+input:focus,select:focus{outline:2px solid var(--green2)}
+button{background:var(--green);color:#fff;border:0;border-radius:6px;cursor:pointer;margin-top:10px;padding:10px 16px;font-size:16px}
+button.secondary{background:#6b7280}
+button.warn{background:var(--red)}
+button.small{padding:6px 10px;font-size:14px;margin:2px}
+button:disabled{opacity:.5}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+nav button{width:auto;margin:0;background:#e8e4d6;color:var(--ink);padding:8px 12px;font-size:14px}
+nav button.active{background:var(--green);color:#fff}
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{border-bottom:1px solid #ddd;padding:6px;text-align:left}
-.tabs button{width:auto;margin-right:6px;background:#e5e0d0;color:#222}
-.tabs button.active{background:#14532d;color:#fff}
+th,td{border-bottom:1px solid #eee;padding:7px 6px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-size:13px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.stat{border:1px solid var(--line);border-radius:8px;padding:12px;background:#fbfaf6}
+.stat .v{font-size:24px;font-weight:700;color:var(--green)}
+.stat .l{font-size:13px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted)}
+.err{color:var(--red);font-weight:600}
+.ok{color:var(--green2);font-weight:600}
 .hidden{display:none}
-.note{font-size:14px;color:#555}
+.loaderr{color:var(--red);font-weight:600;background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;padding:10px;margin:6px 0}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:#dcfce7;color:#14532d}
+.badge.off{background:#fee2e2;color:#991b1b}
+.badge.due{background:#fef3c7;color:#92400e}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:160px}
+.alert{background:#fef3c7;border:1px solid #f59e0b;border-radius:6px;padding:10px;margin:6px 0;font-size:14px}
+@media(max-width:640px){table{font-size:13px}header h1{font-size:18px}.stat .v{font-size:20px}}
+@media print{header,nav,#login,.noprint{display:none!important}body{background:#fff}main{max-width:100%}}
 </style>
 </head>
 <body>
-<h1>Dudh Hisab</h1>
-<p class="note">Milk collection and farmer payment ledger for a Nepali dairy centre. Works offline. No data leaves this computer.</p>
-
+<header>
+  <div><h1>Dudh Hisab | दूध हिसाब</h1><div class="sub">Milk collection and farmer payment ledger - works offline, data stays on this computer</div></div>
+  <div id="whoBox" class="hidden"><span id="who"></span> <button class="secondary small" onclick="logout()">Logout</button></div>
+</header>
+<main>
 <div id="login" class="card">
-  <h2>Login</h2>
-  <label>Username</label><input id="username" value="admin">
-  <label>Password</label><input id="password" type="password" placeholder="Your password">
+  <h2>Login | लगइन</h2>
+  <label>Username</label><input id="username" value="admin" autocomplete="username">
+  <label>Password</label><input id="password" type="password" placeholder="Your password" autocomplete="current-password">
   <button onclick="login()">Login</button>
   <p class="note" id="loginMsg"></p>
-  <p class="note">Sample logins: admin and collector. Set their passwords with DUDH_ADMIN_PASSWORD and DUDH_COLLECTOR_PASSWORD before the first run, or use the generated passwords printed during seeding. There is no default password.</p>
+  <p class="note">Sample logins: admin and collector. Passwords come from DUDH_ADMIN_PASSWORD and DUDH_COLLECTOR_PASSWORD, or the generated passwords printed at seeding. There is no default password.</p>
 </div>
 
 <div id="app" class="hidden">
-  <p><span id="who"></span> <button class="secondary" onclick="location.reload()">Logout and reload</button></p>
-  <div class="tabs">
-    <button class="active" onclick="showTab('collect',this)">Collect milk</button>
-    <button onclick="showTab('bills',this)">Bills</button>
-    <button onclick="showTab('buyers',this)">Buyer dues</button>
-    <button onclick="showTab('recent',this)">Recent collections</button>
-  </div>
+  <nav id="nav"></nav>
+  <p id="loadErr" class="loaderr hidden"></p>
 
-  <div id="tab-collect" class="card">
-    <h2>Collect milk</h2>
+  <section id="tab-dashboard" class="card">
+    <h2>Dashboard | ड्यासबोर्ड</h2>
+    <div class="row"><div><label>Date</label><input id="dashDate" type="date"></div><div><button onclick="loadDashboard()">Refresh</button></div></div>
+    <div id="dashStats" class="grid"></div>
+    <div id="dashAlerts"></div>
+    <h3>Close the day | दिन बन्द गर्नुहोस्</h3>
+    <p class="note">Milk in vs milk out for the date above. A day is ready to close when every active farmer delivered, no fat looks odd, and the litres dispatched match what was collected (the difference is milk kept, spilt or still in the tank).</p>
+    <div id="reconcile"></div>
+    <h3>Last 7 days trend</h3><div id="dashTrend"></div>
+    <h3>Recent activity</h3><div id="dashRecent"></div>
+    <h3>Quick actions</h3>
+    <button onclick="showTab('collect')">Add collection</button>
+    <button class="secondary" onclick="showTab('farmers')">Add farmer</button>
+    <button class="secondary" onclick="showTab('billing')">Record payment</button>
+  </section>
+
+  <section id="tab-collect" class="card hidden">
+    <h2>Collect milk | दूध संकलन</h2>
+    <label>Find farmer by code, name or phone</label><input id="farmerSearch" placeholder="Type F001, Sita, or 98..." oninput="filterFarmers()">
     <label>Farmer</label><select id="farmer"></select>
-    <label>Date (AD, YYYY-MM-DD)</label><input id="cdate" value="2026-12-10">
-    <label>Date (BS, as on your calendar, optional)</label><input id="cdatebs" value="2083-08-25" placeholder="2083-08-25">
-    <label>Shift</label><select id="shift"><option>morning</option><option>evening</option></select>
-    <label>Litres</label><input id="litres" type="number" step="0.1" value="10">
-    <label>Fat</label><input id="fat" type="number" step="0.1" value="4.2">
-    <label>SNF</label><input id="snf" type="number" step="0.1" value="8.6">
-    <label>CLR (only if your chart uses CLR)</label><input id="clr" type="number" step="0.1" placeholder="leave blank">
+    <div class="row">
+      <div><label>Date (AD)</label><input id="cdate" type="date"></div>
+      <div><label>Date (BS, auto-filled, correct it if needed)</label><input id="cdatebs" placeholder="2083-08-09"></div>
+      <div><label>Shift</label><select id="shift"><option>morning</option><option>evening</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>Litres</label><input id="litres" type="number" step="0.1" min="0" value="10" oninput="previewRate()"></div>
+      <div><label>Fat</label><input id="fat" type="number" step="0.1" value="4.2" oninput="previewRate()"></div>
+      <div><label>SNF</label><input id="snf" type="number" step="0.1" value="8.6" oninput="previewRate()"></div>
+      <div><label>CLR (only if chart uses CLR)</label><input id="clr" type="number" step="0.1" placeholder="leave blank" oninput="previewRate()"></div>
+    </div>
+    <p id="ratePreview" class="note">Enter litres, fat and SNF to see the rate before saving.</p>
     <button onclick="addCollection()">Save collection</button>
-    <p class="note" id="collectMsg"></p>
-  </div>
+    <p id="collectMsg"></p>
+    <h3>Quick add farmer</h3>
+    <div class="row">
+      <div><input id="qfCode" placeholder="Code, e.g. F013"></div>
+      <div><input id="qfName" placeholder="Farmer name"></div>
+      <div><input id="qfPhone" placeholder="Phone"></div>
+      <div><select id="qfMilk"><option value="cow">Cow</option><option value="buffalo">Buffalo</option></select></div>
+    </div>
+    <button class="secondary" onclick="quickAddFarmer()">Add farmer</button>
+    <p id="qfMsg"></p>
+    <h3>Today's collections</h3><div id="todayList"></div>
+  </section>
 
-  <div id="tab-bills" class="card hidden">
-    <h2>Bills for a cycle</h2>
-    <label>Start (AD)</label><input id="bstart" value="2026-11-25">
-    <label>End (AD)</label><input id="bend" value="2026-12-08">
-    <button onclick="loadBills()">Load bills</button>
-    <button class="secondary" onclick="exportBills()">Download bills as CSV</button>
+  <section id="tab-farmers" class="card hidden">
+    <h2>Farmers | किसानहरू</h2>
+    <div class="row"><div><input id="farmerQ" placeholder="Search code, name or phone" oninput="loadFarmersTable()"></div>
+    <div><select id="farmerActive" onchange="loadFarmersTable()"><option value="">All farmers</option><option value="1">Active only</option><option value="0">Inactive only</option></select></div></div>
+    <div id="farmersTable"></div>
+    <h3>Add farmer</h3>
+    <div class="row"><div><label>Code</label><input id="fCode"></div><div><label>Name</label><input id="fName"></div>
+    <div><label>Phone</label><input id="fPhone"></div><div><label>Milk type</label><select id="fMilk"><option value="cow">Cow</option><option value="buffalo">Buffalo</option></select></div></div>
+    <button onclick="addFarmerForm()">Add farmer</button><p id="farmerMsg"></p>
+  </section>
+
+  <section id="tab-ledger" class="card hidden">
+    <h2>Ledger and bills | खाता र बिल</h2>
+    <div class="row"><div><label>Start (AD)</label><input id="bstart" type="date"></div><div><label>End (AD)</label><input id="bend" type="date"></div>
+    <div><label>&nbsp;</label><button onclick="loadBills()">Load bills</button></div>
+    <div><label>&nbsp;</label><button class="secondary" onclick="exportBills()">Download bills as CSV</button></div></div>
     <div id="bills"></div>
-  </div>
+    <h3>Farmer statement | किसान विवरण</h3>
+    <div class="row"><div><label>Farmer</label><select id="stmtFarmer"></select></div>
+    <div><label>&nbsp;</label><button onclick="loadStatement()">Show statement</button></div>
+    <div><label>&nbsp;</label><button class="secondary noprint" onclick="window.print()">Print statement</button></div></div>
+    <div id="statement"></div>
+  </section>
 
-  <div id="tab-buyers" class="card hidden">
-    <h2>Buyer dues</h2>
-    <p class="note">What the buyers (DDC, private dairies) owe this centre. This is the trail that paper books lose.</p>
+  <section id="tab-billing" class="card hidden">
+    <h2>Billing and payments | भुक्तानी</h2>
+    <h3>Record a deduction (feed, advance, loan)</h3>
+    <div class="row"><div><label>Farmer</label><select id="dedFarmer"></select></div><div><label>Date</label><input id="dedDate" type="date"></div>
+    <div><label>Kind</label><select id="dedKind"><option>feed</option><option>advance</option><option>loan</option><option>other</option></select></div>
+    <div><label>Amount (NPR)</label><input id="dedAmt" type="number" step="0.01" min="0"></div><div><label>Note</label><input id="dedNote"></div></div>
+    <button onclick="addDeduction()">Save deduction</button><p id="dedMsg"></p>
+    <h3>Record a payment to a farmer</h3>
+    <div class="row"><div><label>Farmer</label><select id="payFarmer"></select></div><div><label>Date</label><input id="payDate" type="date"></div>
+    <div><label>Method</label><select id="payMethod"><option>cash</option><option>bank</option><option>esewa</option><option>khalti</option><option>other</option></select></div>
+    <div><label>Amount (NPR)</label><input id="payAmt" type="number" step="0.01" min="0"></div><div><label>Reference</label><input id="payRef"></div></div>
+    <button onclick="addPayment()">Save payment</button><p id="payMsg"></p>
+    <h3>Bulk payment: pay every farmer their closing balance for a cycle</h3>
+    <div class="row"><div><label>Cycle start</label><input id="bulkStart" type="date"></div><div><label>Cycle end</label><input id="bulkEnd" type="date"></div>
+    <div><label>Payment date</label><input id="bulkDate" type="date"></div><div><label>Method</label><select id="bulkMethod"><option>cash</option><option>bank</option><option>esewa</option><option>khalti</option></select></div></div>
+    <button onclick="bulkPay()">Pay all farmers in cycle</button><p id="bulkMsg"></p>
+    <h3>Recent deductions and payments</h3><div id="ledgerLists"></div>
+  </section>
+
+  <section id="tab-rates" class="card hidden">
+    <h2>Rate charts | दर तालिका</h2>
+    <p class="note">A new chart applies from its effective date. Old collections keep their old rate. Support price reference: Rs 65 per litre for 4% fat / 8% SNF milk.</p>
+    <div id="charts"></div>
+    <h3>Add a rate chart (admin only)</h3>
+    <div class="row"><div><label>Milk type</label><select id="rcMilk"><option value="cow">Cow</option><option value="buffalo">Buffalo</option></select></div>
+    <div><label>Method</label><select id="rcMethod"><option>FAT_SNF</option><option>FAT_ONLY</option><option>FAT_CLR</option><option>FIXED</option></select></div>
+    <div><label>Effective from</label><input id="rcDate" type="date"></div></div>
+    <div class="row"><div><label>Fat rate (NPR per point)</label><input id="rcFat" type="number" step="0.1" value="12"></div>
+    <div><label>SNF rate</label><input id="rcSnf" type="number" step="0.1" value="2"></div>
+    <div><label>Fixed rate</label><input id="rcFixed" type="number" step="0.1" value="0"></div>
+    <div><label>Incentive per litre</label><input id="rcInc" type="number" step="0.1" value="0"></div></div>
+    <button onclick="addChart()">Save rate chart</button><p id="rcMsg"></p>
+  </section>
+
+  <section id="tab-buyers" class="card hidden">
+    <h2>Buyer management and dues | खरिदकर्ता र बाँकी</h2>
     <div id="dues"></div>
-    <div id="dispatches"></div>
-  </div>
+    <h3>Record a dispatch to a buyer</h3>
+    <div class="row"><div><label>Buyer name</label><input id="dispBuyer" list="buyerList" placeholder="Dairy Development Corporation"><datalist id="buyerList"></datalist></div>
+    <div><label>Date</label><input id="dispDate" type="date"></div><div><label>Litres</label><input id="dispLitres" type="number" step="0.1"></div>
+    <div><label>Rate per litre</label><input id="dispRate" type="number" step="0.01"></div></div>
+    <button onclick="addDispatch()">Save dispatch</button><p id="dispMsg"></p>
+    <h3>Record a payment from a buyer</h3>
+    <div class="row"><div><label>Buyer name</label><input id="bpBuyer" list="buyerList"></div><div><label>Date</label><input id="bpDate" type="date"></div>
+    <div><label>Amount (NPR)</label><input id="bpAmt" type="number" step="0.01"></div><div><label>Method</label><select id="bpMethod"><option>bank</option><option>cash</option><option>esewa</option><option>khalti</option><option>other</option></select></div><div><label>Reference</label><input id="bpRef"></div></div>
+    <button onclick="addBuyerPayment()">Save buyer payment</button><p id="bpMsg"></p>
+    <h3>Dispatches</h3><div id="dispatchList"></div>
+  </section>
 
-  <div id="tab-recent" class="card hidden">
-    <h2>Recent collections</h2>
-    <div id="recent"></div>
-  </div>
+  <section id="tab-reports" class="card hidden">
+    <h2>Reports | प्रतिवेदन</h2>
+    <div class="row"><div><label>Cycle start</label><input id="repStart" type="date"></div><div><label>Cycle end</label><input id="repEnd" type="date"></div>
+    <div><label>&nbsp;</label><button onclick="exportBillsRep()">Download bills CSV</button></div></div>
+    <h3>Buyer dues ageing</h3><div id="ageing"></div>
+    <h3>Audit log (admin only)</h3><button onclick="loadAudit()">Load audit log</button><div id="auditLog"></div>
+  </section>
+
+  <section id="tab-expenses" class="card hidden">
+    <h2>Expenses and deductions | खर्च</h2>
+    <p class="note">Centre expenses (transport, feed stock, staff, other). Farmer deductions live under Billing and payments.</p>
+    <div class="row"><div><label>Date</label><input id="expDate" type="date"></div><div><label>Kind</label><input id="expKind" placeholder="transport"></div>
+    <div><label>Amount (NPR)</label><input id="expAmt" type="number" step="0.01"></div><div><label>Note</label><input id="expNote"></div></div>
+    <button onclick="addExpense()">Save expense</button><p id="expMsg"></p>
+    <div id="expList"></div>
+  </section>
+
+  <section id="tab-settings" class="card hidden">
+    <h2>Settings, backup and audit | सेटिङ, ब्याकअप</h2>
+    <div id="centreInfo"></div>
+    <h3>Backup</h3>
+    <p class="note">Download the database file and keep a copy somewhere safe. Restore replaces the current database, so download a backup first.</p>
+    <button onclick="downloadBackup()">Download backup (.db file)</button>
+    <label>Restore from a backup file</label><input id="restoreFile" type="file" accept=".db">
+    <button class="warn" onclick="restoreBackup()">Restore backup</button><p id="restoreMsg"></p>
+    <h3>Sessions (admin only)</h3><button onclick="loadSessions()">List sessions</button><div id="sessions"></div>
+    <h3>Change a password (admin only)</h3>
+    <div class="row"><div><label>Username</label><input id="cpUser" value="collector"></div><div><label>New password (8+ characters)</label><input id="cpPass" type="password"></div></div>
+    <button onclick="changePassword()">Change password</button><p id="cpMsg"></p>
+    <p class="note">BS dates use the verified 2083 lookup table only. Dates outside 2083 BS are entered by hand. AD is the canonical date for billing.</p>
+  </section>
 </div>
-
+</main>
 <script>
-async function api(path, opts){
-  const r = await fetch(path, opts);
-  const t = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(t.error || ('failed ' + r.status));
+const TABS=[['dashboard','Dashboard'],['collect','Collection | संकलन'],['farmers','Farmers'],['ledger','Ledger | Bills'],['billing','Billing / Payments'],['rates','Rate Charts'],['buyers','Buyer Management'],['reports','Dispatch / Reports'],['expenses','Expenses'],['settings','Settings / Backup']];
+let ME=null, FARMERS=[];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function npr(v){const n=Number(v||0);return 'NPR '+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function todayISO(){return new Date().toISOString().slice(0,10)}
+function setMsg(id,txt,ok){const e=document.getElementById(id);e.textContent=txt;e.className=ok?'ok':'err'}
+async function api(path,opts){
+  const r=await fetch(path,opts);
+  const t=await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(t.error||('failed '+r.status));
   return t;
+}
+function loadSafe(fn){
+  // Tab loads used to fail silently and leave a blank section. Now a
+  // failed load shows a visible message instead of nothing.
+  Promise.resolve().then(fn).catch(e=>{
+    const el=document.getElementById('loadErr');
+    el.textContent='Could not load this section: '+e.message+' Try refreshing the page.';
+    el.classList.remove('hidden');
+  });
+}
+function showTab(name){
+  document.getElementById('loadErr').classList.add('hidden');
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));
+  TABS.forEach(([n])=>document.getElementById('tab-'+n).classList.toggle('hidden',n!==name));
+  if(name==='dashboard') loadSafe(loadDashboard);
+  if(name==='farmers') loadSafe(loadFarmersTable);
+  if(name==='ledger') loadSafe(loadBills);
+  if(name==='billing') loadSafe(loadLedgerLists);
+  if(name==='rates') loadSafe(loadCharts);
+  if(name==='buyers') loadSafe(loadBuyers);
+  if(name==='reports') loadSafe(loadAgeing);
+  if(name==='expenses') loadSafe(loadExpenses);
+  if(name==='settings') loadSafe(loadCentre);
+  if(name==='collect') loadSafe(loadToday);
 }
 async function login(){
   try{
-    const d = await api('/api/login', {method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({username: document.getElementById('username').value, password: document.getElementById('password').value})});
+    const d=await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('username').value,password:document.getElementById('password').value})});
+    ME=d;
     document.getElementById('login').classList.add('hidden');
     document.getElementById('app').classList.remove('hidden');
-    document.getElementById('who').textContent = 'Logged in as ' + d.username + ' (' + d.role + ')';
-    loadFarmers(); loadRecent(); loadDues();
-  }catch(e){ document.getElementById('loginMsg').textContent = e.message; }
+    document.getElementById('whoBox').classList.remove('hidden');
+    document.getElementById('who').textContent='Logged in as '+d.username+' ('+d.role+')';
+    document.getElementById('nav').innerHTML=TABS.map(([n,l])=>`<button data-tab="${n}" onclick="showTab('${n}')">${esc(l)}</button>`).join('');
+    const t=todayISO();
+    ['cdate','dedDate','payDate','dispDate','bpDate','expDate','bulkDate','dashDate'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=t});
+    const s=new Date();s.setDate(s.getDate()-9);
+    ['bstart','bulkStart','repStart'].forEach(id=>document.getElementById(id).value=s.toISOString().slice(0,10));
+    ['bend','bulkEnd','repEnd','rcDate'].forEach(id=>document.getElementById(id).value=t);
+    await loadFarmers(); showTab('dashboard');
+  }catch(e){document.getElementById('loginMsg').textContent=e.message}
 }
-function showTab(name, btn){
-  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
-  ['collect','bills','buyers','recent'].forEach(n=>document.getElementById('tab-'+n).classList.toggle('hidden', n!==name));
-  if(name==='recent') loadRecent();
-  if(name==='buyers') loadDues();
+async function logout(){
+  try{await api('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})}catch(e){}
+  location.reload();
 }
 async function loadFarmers(){
-  const list = await api('/api/farmers?centre_id=1');
-  document.getElementById('farmer').innerHTML = list.map(f=>`<option value="${f.id}">${f.code} ${f.name} (${f.milk_type})</option>`).join('');
+  FARMERS=await api('/api/farmers?centre_id=1');
+  fillFarmerSelects();
+}
+function farmerOptions(list){return list.map(f=>`<option value="${f.id}">${esc(f.code)} ${esc(f.name)} (${esc(f.milk_type)})${f.active?'':' - inactive'}</option>`).join('')}
+function fillFarmerSelects(){
+  const active=FARMERS.filter(f=>f.active);
+  document.getElementById('farmer').innerHTML=farmerOptions(active);
+  ['dedFarmer','payFarmer','stmtFarmer'].forEach(id=>document.getElementById(id).innerHTML=farmerOptions(active));
+  filterFarmers();
+}
+function filterFarmers(){
+  const q=(document.getElementById('farmerSearch').value||'').toLowerCase();
+  const list=FARMERS.filter(f=>f.active&&(!q||(f.code+' '+f.name+' '+(f.phone||'')).toLowerCase().includes(q)));
+  document.getElementById('farmer').innerHTML=farmerOptions(list);
+}
+async function previewRate(){
+  const fid=document.getElementById('farmer').value; if(!fid) return;
+  const litres=document.getElementById('litres').value, fat=document.getElementById('fat').value, snf=document.getElementById('snf').value, clr=document.getElementById('clr').value;
+  if(!litres||!fat) return;
+  try{
+    const d=await api(`/api/preview-rate?centre_id=1&farmer_id=${fid}&date=${document.getElementById('cdate').value}&litres=${litres}&fat=${fat}&snf=${snf}&clr=${clr}`);
+    document.getElementById('ratePreview').textContent=`Rate ${npr(d.rate_per_litre)} per litre, amount ${npr(d.amount)} (${esc(d.method)}${d.snf_used?' , SNF '+d.snf_used:''})`;
+    const bs=document.getElementById('cdatebs');
+    if(!bs.value){/* BS auto-filled by server on save; leave blank for server fill */}
+  }catch(e){document.getElementById('ratePreview').textContent=e.message}
 }
 async function addCollection(){
-  const body = {centre_id:1, farmer_id: parseInt(document.getElementById('farmer').value),
-    date_ad: document.getElementById('cdate').value, date_bs: document.getElementById('cdatebs').value,
-    shift: document.getElementById('shift').value, litres: parseFloat(document.getElementById('litres').value),
-    fat: parseFloat(document.getElementById('fat').value), snf: parseFloat(document.getElementById('snf').value)};
-  const clr = document.getElementById('clr').value;
-  if(clr) body.clr = parseFloat(clr);
   try{
-    const d = await api('/api/collections', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
-    document.getElementById('collectMsg').textContent = 'Saved. Rate NPR ' + d.rate_per_litre + ' per litre, amount NPR ' + d.amount + '.';
-    loadRecent();
-  }catch(e){ document.getElementById('collectMsg').textContent = e.message; }
+    const body={centre_id:1,farmer_id:parseInt(document.getElementById('farmer').value),date_ad:document.getElementById('cdate').value,date_bs:document.getElementById('cdatebs').value,shift:document.getElementById('shift').value,litres:parseFloat(document.getElementById('litres').value),fat:parseFloat(document.getElementById('fat').value),snf:parseFloat(document.getElementById('snf').value)};
+    const clr=document.getElementById('clr').value; if(clr) body.clr=parseFloat(clr);
+    const d=await api('/api/collections',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    setMsg('collectMsg','Saved. Rate '+npr(d.rate_per_litre)+' per litre, amount '+npr(d.amount)+'. BS date '+d.date_bs+'.',true);
+    loadToday();
+  }catch(e){setMsg('collectMsg',e.message)}
+}
+async function loadToday(){
+  try{
+    const list=await api(`/api/collections?centre_id=1&date=${document.getElementById('cdate').value||todayISO()}&limit=100`);
+    document.getElementById('todayList').innerHTML=list.length?('<table><tr><th>Farmer</th><th>Shift</th><th>Litres</th><th>Rate</th><th>Amount</th><th></th></tr>'+list.map(c=>`<tr><td>${esc(c.farmer_code)} ${esc(c.farmer_name)}</td><td>${esc(c.shift)}</td><td class="num">${c.litres}</td><td class="num">${c.rate_per_litre}</td><td class="num">${c.amount}</td><td><button class="small secondary" onclick="reverseCollection(${c.id})">Reverse</button></td></tr>`).join('')+'</table>'):'<p class="note">No collections on this date yet.</p>';
+  }catch(e){document.getElementById('todayList').textContent=e.message}
+}
+async function reverseCollection(id){
+  if(!confirm('Reverse this collection? A matching negative entry will be kept in the ledger.')) return;
+  try{await api('/api/reverse-collection',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({collection_id:id})});loadToday();}catch(e){alert(e.message)}
+}
+async function quickAddFarmer(){await addFarmer(document.getElementById('qfCode').value,document.getElementById('qfName').value,document.getElementById('qfPhone').value,document.getElementById('qfMilk').value,'qfMsg')}
+async function addFarmerForm(){await addFarmer(document.getElementById('fCode').value,document.getElementById('fName').value,document.getElementById('fPhone').value,document.getElementById('fMilk').value,'farmerMsg')}
+async function addFarmer(code,name,phone,milk,msgId){
+  try{
+    await api('/api/farmers',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({centre_id:1,code,name,phone,milk_type:milk})});
+    setMsg(msgId,'Farmer added.',true); await loadFarmers(); loadFarmersTable();
+  }catch(e){setMsg(msgId,e.message)}
+}
+async function loadFarmersTable(){
+  const q=document.getElementById('farmerQ').value||'', a=document.getElementById('farmerActive').value;
+  const list=await api(`/api/farmers?centre_id=1&q=${encodeURIComponent(q)}${a?'&active='+a:''}`);
+  document.getElementById('farmersTable').innerHTML='<table><tr><th>Code</th><th>Name</th><th>Phone</th><th>Milk</th><th>Status</th><th></th></tr>'+list.map(f=>`<tr><td>${esc(f.code)}</td><td>${esc(f.name)}</td><td>${esc(f.phone||'')}</td><td>${esc(f.milk_type)}</td><td>${f.active?'<span class="badge">Active</span>':'<span class="badge off">Inactive</span>'}</td><td><button class="small secondary" onclick="toggleFarmer(${f.id},${f.active?0:1})">${f.active?'Deactivate':'Activate'}</button> <button class="small" onclick="showStatementFor(${f.id})">Statement</button></td></tr>`).join('')+'</table>';
+}
+async function toggleFarmer(id,active){
+  try{await api('/api/farmers/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({farmer_id:id,active})});await loadFarmers();loadFarmersTable();}catch(e){alert(e.message)}
+}
+async function loadDashboard(){
+  const d=await api(`/api/dashboard?centre_id=1&date=${document.getElementById('dashDate').value||todayISO()}`);
+  const cow=d.today_by_milk_type.cow||{litres:0,amount:0};
+  const buf=d.today_by_milk_type.buffalo||{litres:0,amount:0};
+  const s=[
+    ['Today litres',d.today.litres+' L'],['Today amount',npr(d.today.amount)],
+    ['Morning', (d.today.morning.litres||0)+' L / '+npr(d.today.morning.amount||0)],
+    ['Evening',(d.today.evening.litres||0)+' L / '+npr(d.today.evening.amount||0)],
+    ['Cow today',cow.litres+' L / '+npr(cow.amount)],
+    ['Buffalo today',buf.litres+' L / '+npr(buf.amount)],
+    ['Farmers today',d.farmers_today+' of '+d.active_farmers+' active'],
+    ['Cycle litres (10 days)',d.cycle.litres+' L'],['Cycle amount',npr(d.cycle.amount)],
+    ['Farmer liability',npr(d.liability)],['Pending / paid farmers',d.pending_farmers+' / '+d.paid_farmers],
+    ['Buyer dues',npr(d.buyer_dues.total_due)],['Cycle expenses',npr(d.cycle_expenses)],
+    ['BS date',d.date_bs||'-']];
+  document.getElementById('dashStats').innerHTML=s.map(([l,v])=>`<div class="stat"><div class="l">${esc(l)}</div><div class="v">${esc(v)}</div></div>`).join('');
+  document.getElementById('dashAlerts').innerHTML=d.alerts.map(a=>`<div class="alert">${esc(a)}</div>`).join('')+(d.missing_today.length?`<p class="note">Missing today: ${d.missing_today.map(f=>esc(f.code)+' '+esc(f.name)).join(', ')}</p>`:'<p class="note">Every active farmer delivered today.</p>');
+  document.getElementById('dashTrend').innerHTML='<table><tr><th>Date</th><th>Litres</th><th>Amount</th></tr>'+d.trend.map(t=>`<tr><td>${esc(t.date_ad)}</td><td class="num">${t.litres}</td><td class="num">${npr(t.amount)}</td></tr>`).join('')+'</table>';
+  document.getElementById('dashRecent').innerHTML='<table>'+d.recent_activity.map(a=>`<tr><td>${esc(a.created_at||'')}</td><td>${esc(a.username||'')}</td><td>${esc(a.action)}</td><td>${esc(a.detail||'')}</td></tr>`).join('')+'</table>';
+  await loadReconcile();
+}
+async function loadReconcile(){
+  const r=await api(`/api/reconcile?centre_id=1&date=${document.getElementById('dashDate').value||todayISO()}`);
+  const typeRows=Object.entries(r.by_milk_type).map(([t,v])=>`<tr><td>${esc(t)}</td><td class="num">${v.entries}</td><td class="num">${v.litres}</td><td class="num">${npr(v.amount)}</td></tr>`).join('');
+  document.getElementById('reconcile').innerHTML=
+    `<p>${r.balanced?'<span class="badge">Ready to close</span>':'<span class="badge due">Check before closing</span>'} ${esc(r.date)} (${esc(r.date_bs||'')})</p>
+    <table><tr><th></th><th>Entries</th><th>Litres</th><th>Amount</th></tr>${typeRows}
+    <tr><td><b>Collected total</b></td><td class="num"><b>${r.collected.entries}</b></td><td class="num"><b>${r.collected.litres}</b></td><td class="num"><b>${npr(r.collected.amount)}</b></td></tr>
+    <tr><td><b>Dispatched total</b></td><td class="num"></td><td class="num"><b>${r.dispatched_litres}</b></td><td class="num"><b>${npr(r.dispatched_amount)}</b></td></tr>
+    <tr><td><b>Difference (in minus out)</b></td><td class="num"></td><td class="num"><b>${r.litres_difference}</b></td><td class="num"></td></tr></table>
+    <p class="note">Farmers: ${r.farmers_served} of ${r.farmers_expected} delivered. ${r.missing_farmers.length?'Missing: '+r.missing_farmers.map(f=>esc(f.code)+' '+esc(f.name)).join(', '):'Nobody missing.'}</p>
+    ${r.odd_fat_entries.length?'<p class="note">Odd fat to check: '+r.odd_fat_entries.map(o=>esc(o.code)+' '+esc(o.shift)+' fat '+o.fat).join(', ')+'</p>':''}`;
 }
 async function loadBills(){
-  const s = document.getElementById('bstart').value, e = document.getElementById('bend').value;
-  const list = await api(`/api/bills?centre_id=1&start=${s}&end=${e}`);
-  let html = '<table><tr><th>Farmer</th><th>Litres</th><th>Earned</th><th>Deductions</th><th>Payments</th><th>Opening</th><th>Closing due</th></tr>';
-  for(const row of list){
-    const b = row.bill;
-    html += `<tr><td>${row.farmer.code} ${row.farmer.name}</td><td>${b.litres}</td><td>${b.earned}</td><td>${b.deductions}</td><td>${b.payments}</td><td>${b.opening_balance}</td><td><b>${b.closing_balance}</b></td></tr>`;
-  }
-  document.getElementById('bills').innerHTML = html + '</table>';
+  const s=document.getElementById('bstart').value,e=document.getElementById('bend').value;
+  const list=await api(`/api/bills?centre_id=1&start=${s}&end=${e}`);
+  document.getElementById('bills').innerHTML=list.length?('<table><tr><th>Farmer</th><th>Litres</th><th>Earned</th><th>Deductions</th><th>Payments</th><th>Opening</th><th>Closing due</th></tr>'+list.map(r=>`<tr><td>${esc(r.farmer.code)} ${esc(r.farmer.name)}</td><td class="num">${r.bill.litres}</td><td class="num">${npr(r.bill.earned)}</td><td class="num">${npr(r.bill.deductions)}</td><td class="num">${npr(r.bill.payments)}</td><td class="num">${npr(r.bill.opening_balance)}</td><td class="num"><b>${npr(r.bill.closing_balance)}</b></td></tr>`).join('')+'</table>'):'<p class="note">No bills in this cycle.</p>';
 }
-function exportBills(){
-  const s = document.getElementById('bstart').value, e = document.getElementById('bend').value;
-  window.location = `/api/export/bills.csv?centre_id=1&start=${s}&end=${e}`;
+function exportBills(){const s=document.getElementById('bstart').value,e=document.getElementById('bend').value;window.location=`/api/export/bills.csv?centre_id=1&start=${s}&end=${e}`}
+function exportBillsRep(){const s=document.getElementById('repStart').value,e=document.getElementById('repEnd').value;window.location=`/api/export/bills.csv?centre_id=1&start=${s}&end=${e}`}
+function showStatementFor(id){showTab('ledger');document.getElementById('stmtFarmer').value=id;loadStatement()}
+async function loadStatement(){
+  const fid=document.getElementById('stmtFarmer').value,s=document.getElementById('bstart').value,e=document.getElementById('bend').value;
+  const d=await api(`/api/statement?farmer_id=${fid}&start=${s}&end=${e}`);
+  const rows=d.collections.map(c=>`<tr><td>${esc(c.date_ad)} (${esc(c.date_bs||'')})</td><td>${esc(c.shift)}</td><td class="num">${c.litres}</td><td class="num">${c.fat||''}</td><td class="num">${c.snf||''}</td><td class="num">${c.rate_per_litre}</td><td class="num">${npr(c.amount)}</td></tr>`).join('');
+  const deds=d.deductions.map(x=>`<tr><td>${esc(x.date_ad)}</td><td>${esc(x.kind)}</td><td class="num">${npr(x.amount)}</td><td>${esc(x.note||'')}</td></tr>`).join('');
+  const pays=d.payments.map(x=>`<tr><td>${esc(x.date_ad)}</td><td>${esc(x.method)}</td><td class="num">${npr(x.amount)}</td><td>${esc(x.ref||'')}</td></tr>`).join('');
+  document.getElementById('statement').innerHTML=`<h3>Statement for ${esc(d.farmer.code)} ${esc(d.farmer.name)} | ${esc(d.centre?d.centre.name:'')}</h3>
+  <p class="note">Cycle ${esc(d.start)} to ${esc(d.end)} (${esc(d.start_bs||'')} to ${esc(d.end_bs||'')}) - ${esc(d.farmer.milk_type)} milk</p>
+  <table><tr><th>Date</th><th>Shift</th><th>Litres</th><th>Fat</th><th>SNF</th><th>Rate</th><th>Amount</th></tr>${rows}</table>
+  <h3>Deductions</h3><table>${deds||'<tr><td>None</td></tr>'}</table>
+  <h3>Payments</h3><table>${pays||'<tr><td>None</td></tr>'}</table>
+  <p><b>Opening ${npr(d.bill.opening_balance)} | Earned ${npr(d.bill.earned)} | Deductions ${npr(d.bill.deductions)} | Payments ${npr(d.bill.payments)} | Closing due ${npr(d.bill.closing_balance)}</b></p>`;
 }
-async function loadDues(){
-  const d = await api('/api/buyer-dues');
-  document.getElementById('dues').innerHTML = '<p><b>Total owed by buyers: NPR ' + d.total_due + '</b></p>' +
-    Object.entries(d.per_buyer).map(([k,v])=>`<p>${k}: NPR ${v}</p>`).join('');
-  const disp = await api('/api/dispatches');
-  document.getElementById('dispatches').innerHTML = '<table><tr><th>Buyer</th><th>Date</th><th>Litres</th><th>Amount</th></tr>' +
-    disp.map(x=>`<tr><td>${x.buyer_name}</td><td>${x.date_ad}</td><td>${x.litres}</td><td>${x.amount}</td></tr>`).join('') + '</table>';
+async function addDeduction(){
+  try{await api('/api/deductions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({centre_id:1,farmer_id:parseInt(document.getElementById('dedFarmer').value),date_ad:document.getElementById('dedDate').value,kind:document.getElementById('dedKind').value,amount:parseFloat(document.getElementById('dedAmt').value),note:document.getElementById('dedNote').value})});setMsg('dedMsg','Deduction saved.',true);loadLedgerLists();}catch(e){setMsg('dedMsg',e.message)}
 }
-async function loadRecent(){
-  const list = await api('/api/collections?centre_id=1&limit=20');
-  document.getElementById('recent').innerHTML = '<table><tr><th>Date</th><th>Farmer</th><th>Shift</th><th>Litres</th><th>Fat</th><th>SNF</th><th>Rate</th><th>Amount</th></tr>' +
-    list.map(c=>`<tr><td>${c.date_ad}</td><td>${c.farmer_code} ${c.farmer_name}</td><td>${c.shift}</td><td>${c.litres}</td><td>${c.fat}</td><td>${c.snf}</td><td>${c.rate_per_litre}</td><td>${c.amount}</td></tr>`).join('') + '</table>';
+async function addPayment(){
+  try{await api('/api/payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({centre_id:1,farmer_id:parseInt(document.getElementById('payFarmer').value),date_ad:document.getElementById('payDate').value,amount:parseFloat(document.getElementById('payAmt').value),method:document.getElementById('payMethod').value,ref:document.getElementById('payRef').value})});setMsg('payMsg','Payment saved.',true);loadLedgerLists();}catch(e){setMsg('payMsg',e.message)}
+}
+async function bulkPay(){
+  if(!confirm('Pay every farmer their closing balance for this cycle?')) return;
+  try{const d=await api('/api/bulk-payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({centre_id:1,start:document.getElementById('bulkStart').value,end:document.getElementById('bulkEnd').value,date_ad:document.getElementById('bulkDate').value,method:document.getElementById('bulkMethod').value})});setMsg('bulkMsg',`Paid ${d.paid.length} farmers, total ${npr(d.total)}. Skipped: ${d.skipped.join(', ')||'none'}. Already paid for this cycle: ${d.already_paid.join(', ')||'none'}.`,true);loadLedgerLists();}catch(e){setMsg('bulkMsg',e.message)}
+}
+async function loadLedgerLists(){
+  const deds=await api('/api/deductions?centre_id=1'), pays=await api('/api/payments?centre_id=1');
+  document.getElementById('ledgerLists').innerHTML='<h3>Deductions</h3><table>'+deds.slice(0,20).map(x=>`<tr><td>${esc(x.date_ad)}</td><td>${esc(x.kind)}</td><td class="num">${npr(x.amount)}</td><td>${esc(x.note||'')}</td></tr>`).join('')+'</table><h3>Payments</h3><table>'+pays.slice(0,20).map(x=>`<tr><td>${esc(x.date_ad)}</td><td>${esc(x.method)}</td><td class="num">${npr(x.amount)}</td><td>${esc(x.ref||'')}</td></tr>`).join('')+'</table>';
+}
+async function loadCharts(){
+  const list=await api('/api/rate-charts?centre_id=1');
+  document.getElementById('charts').innerHTML='<table><tr><th>Milk</th><th>Method</th><th>Fat rate</th><th>SNF rate</th><th>Fixed</th><th>Incentive</th><th>From</th></tr>'+list.map(c=>`<tr><td>${esc(c.milk_type)}</td><td>${esc(c.method)}</td><td class="num">${c.fat_rate}</td><td class="num">${c.snf_rate}</td><td class="num">${c.fixed_rate}</td><td class="num">${c.incentive_per_litre}</td><td>${esc(c.effective_from)}</td></tr>`).join('')+'</table>';
+}
+async function addChart(){
+  try{await api('/api/rate-charts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({centre_id:1,milk_type:document.getElementById('rcMilk').value,method:document.getElementById('rcMethod').value,effective_from:document.getElementById('rcDate').value,fat_rate:parseFloat(document.getElementById('rcFat').value),snf_rate:parseFloat(document.getElementById('rcSnf').value),fixed_rate:parseFloat(document.getElementById('rcFixed').value),incentive_per_litre:parseFloat(document.getElementById('rcInc').value)})});setMsg('rcMsg','Rate chart saved.',true);loadCharts();}catch(e){setMsg('rcMsg',e.message)}
+}
+async function loadBuyers(){
+  const d=await api('/api/buyer-dues?centre_id=1');
+  document.getElementById('dues').innerHTML=`<p><b>Total owed by buyers: ${npr(d.total_due)}</b></p>`+Object.entries(d.per_buyer).map(([k,v])=>`<p>${esc(k)}: <b>${npr(v)}</b> <span class="badge due">due</span></p>`).join('');
+  document.getElementById('buyerList').innerHTML=Object.keys(d.per_buyer).map(k=>`<option value="${esc(k)}">`).join('');
+  const disp=await api('/api/dispatches?centre_id=1');
+  document.getElementById('dispatchList').innerHTML='<table><tr><th>Buyer</th><th>Date</th><th>Litres</th><th>Rate</th><th>Amount</th></tr>'+disp.map(x=>`<tr><td>${esc(x.buyer_name)}</td><td>${esc(x.date_ad)}</td><td class="num">${x.litres}</td><td class="num">${x.rate_per_litre}</td><td class="num">${npr(x.amount)}</td></tr>`).join('')+'</table>';
+}
+async function addDispatch(){
+  try{await api('/api/dispatches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({centre_id:1,buyer_name:document.getElementById('dispBuyer').value,date_ad:document.getElementById('dispDate').value,litres:parseFloat(document.getElementById('dispLitres').value),rate_per_litre:parseFloat(document.getElementById('dispRate').value)})});setMsg('dispMsg','Dispatch saved.',true);loadBuyers();}catch(e){setMsg('dispMsg',e.message)}
+}
+async function addBuyerPayment(){
+  try{await api('/api/buyer-payments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({centre_id:1,buyer_name:document.getElementById('bpBuyer').value,date_ad:document.getElementById('bpDate').value,amount:parseFloat(document.getElementById('bpAmt').value),method:document.getElementById('bpMethod').value,ref:document.getElementById('bpRef').value})});setMsg('bpMsg','Buyer payment saved.',true);loadBuyers();}catch(e){setMsg('bpMsg',e.message)}
+}
+async function loadAgeing(){
+  const d=await api('/api/buyer-dues?centre_id=1');
+  document.getElementById('ageing').innerHTML=Object.entries(d.ageing||{}).map(([k,v])=>`<p><b>${esc(k)}</b>: ${Object.entries(v).map(([b,a])=>esc(b)+' '+npr(a)).join(', ')}</p>`).join('')||'<p class="note">No dispatches yet.</p>';
+}
+async function loadAudit(){
+  try{const list=await api('/api/audit?limit=100');document.getElementById('auditLog').innerHTML='<table><tr><th>Time</th><th>User</th><th>Action</th><th>Detail</th></tr>'+list.map(a=>`<tr><td>${esc(a.created_at)}</td><td>${esc(a.username||'')}</td><td>${esc(a.action)}</td><td>${esc(a.detail||'')}</td></tr>`).join('')+'</table>';}catch(e){document.getElementById('auditLog').textContent=e.message}
+}
+async function loadExpenses(){
+  const list=await api('/api/expenses?centre_id=1');
+  document.getElementById('expList').innerHTML='<table><tr><th>Date</th><th>Kind</th><th>Amount</th><th>Note</th></tr>'+list.map(x=>`<tr><td>${esc(x.date_ad)}</td><td>${esc(x.kind)}</td><td class="num">${npr(x.amount)}</td><td>${esc(x.note||'')}</td></tr>`).join('')+'</table>';
+}
+async function addExpense(){
+  try{await api('/api/expenses',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({centre_id:1,date_ad:document.getElementById('expDate').value,kind:document.getElementById('expKind').value,amount:parseFloat(document.getElementById('expAmt').value),note:document.getElementById('expNote').value})});setMsg('expMsg','Expense saved.',true);loadExpenses();}catch(e){setMsg('expMsg',e.message)}
+}
+async function loadCentre(){
+  const list=await api('/api/centres');
+  document.getElementById('centreInfo').innerHTML=list.map(c=>`<p><b>${esc(c.name)}</b> - ${esc(c.location||'')} ${esc(c.phone||'')}</p>`).join('');
+}
+function downloadBackup(){window.location='/api/backup'}
+async function restoreBackup(){
+  const f=document.getElementById('restoreFile').files[0]; if(!f){setMsg('restoreMsg','Choose a backup .db file first.');return}
+  if(!confirm('Restore will REPLACE the current database. Continue?')) return;
+  const r=await fetch('/api/restore',{method:'POST',body:f});
+  const t=await r.json().catch(()=>({}));
+  if(r.ok){setMsg('restoreMsg','Backup restored. Reloading.',true);setTimeout(()=>location.reload(),1000)}else setMsg('restoreMsg',t.error||'Restore failed');
+}
+async function loadSessions(){
+  try{const list=await api('/api/sessions');document.getElementById('sessions').innerHTML='<table><tr><th>User</th><th>Expires</th><th></th></tr>'+list.map(s=>`<tr><td>${esc(s.username)}</td><td>${new Date(s.expires_at*1000).toLocaleString()}</td><td><button class="small warn" onclick="revokeSession('${s.token_hash}')">Revoke</button></td></tr>`).join('')+'</table>';}catch(e){document.getElementById('sessions').textContent=e.message}
+}
+async function revokeSession(h){await api('/api/sessions/revoke',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token_hash:h})});loadSessions()}
+async function changePassword(){
+  try{await api('/api/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:document.getElementById('cpUser').value,new_password:document.getElementById('cpPass').value})});setMsg('cpMsg','Password changed. That user is logged out everywhere.',true);}catch(e){setMsg('cpMsg',e.message)}
 }
 </script>
 </body>
