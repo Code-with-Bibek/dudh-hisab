@@ -2,6 +2,11 @@
 
 Milk collection and farmer payment ledger for Nepali dairy cooperatives
 
+Status, stated plainly: this is a working, tested system (66 tests,
+seeded sample data, runs offline on one computer), but no dairy centre
+uses it yet. The next step is interviews at small centres and a pilot,
+not more features. Everything below describes what the code does today.
+
 ## What problem this solves
 
 A Nepali dairy collection centre takes milk twice a day from dozens of farmers, tests fat and SNF, prices each delivery by quality, and pays farmers every 10 days. Most small centres still do this in paper books. The research behind this project found, in published sources from 2026:
