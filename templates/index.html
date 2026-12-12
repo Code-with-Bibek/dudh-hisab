@@ -53,10 +53,11 @@ th{color:var(--muted);font-size:13px}
 <header>
   <div><h1>Dudh Hisab | दूध हिसाब</h1><div class="sub">Milk collection and farmer payment ledger - works offline, data stays on this computer</div></div>
   <div id="whoBox" class="hidden"><span id="who"></span> <button class="secondary small" onclick="logout()">Logout</button></div>
+  <div><button id="lang-toggle" class="secondary small" onclick="toggleLang()">नेपाली</button></div>
 </header>
 <main>
 <div id="login" class="card">
-  <h2>Login | लगइन</h2>
+  <h2 data-i18n="login">Login | लगइन</h2>
   <label>Username</label><input id="username" value="admin" autocomplete="username">
   <label>Password</label><input id="password" type="password" placeholder="Your password" autocomplete="current-password">
   <button onclick="login()">Login</button>
@@ -69,7 +70,7 @@ th{color:var(--muted);font-size:13px}
   <p id="loadErr" class="loaderr hidden"></p>
 
   <section id="tab-dashboard" class="card">
-    <h2>Dashboard | ड्यासबोर्ड</h2>
+    <h2 data-i18n="dashboard">Dashboard | ड्यासबोर्ड</h2>
     <div class="row"><div><label>Date</label><input id="dashDate" type="date"></div><div><button onclick="loadDashboard()">Refresh</button></div></div>
     <div id="dashStats" class="grid"></div>
     <div id="dashAlerts"></div>
@@ -85,7 +86,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-collect" class="card hidden">
-    <h2>Collect milk | दूध संकलन</h2>
+    <h2 data-i18n="collect">Collect milk | दूध संकलन</h2>
     <label>Find farmer by code, name or phone</label><input id="farmerSearch" placeholder="Type F001, Sita, or 98..." oninput="filterFarmers()">
     <label>Farmer</label><select id="farmer"></select>
     <div class="row">
@@ -115,7 +116,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-farmers" class="card hidden">
-    <h2>Farmers | किसानहरू</h2>
+    <h2 data-i18n="farmers">Farmers | किसानहरू</h2>
     <div class="row"><div><input id="farmerQ" placeholder="Search code, name or phone" oninput="loadFarmersTable()"></div>
     <div><select id="farmerActive" onchange="loadFarmersTable()"><option value="">All farmers</option><option value="1">Active only</option><option value="0">Inactive only</option></select></div></div>
     <div id="farmersTable"></div>
@@ -126,7 +127,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-ledger" class="card hidden">
-    <h2>Ledger and bills | खाता र बिल</h2>
+    <h2 data-i18n="ledger">Ledger and bills | खाता र बिल</h2>
     <div class="row"><div><label>Start (AD)</label><input id="bstart" type="date"></div><div><label>End (AD)</label><input id="bend" type="date"></div>
     <div><label>&nbsp;</label><button onclick="loadBills()">Load bills</button></div>
     <div><label>&nbsp;</label><button class="secondary" onclick="exportBills()">Download bills as CSV</button></div></div>
@@ -139,7 +140,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-billing" class="card hidden">
-    <h2>Billing and payments | भुक्तानी</h2>
+    <h2 data-i18n="billing">Billing and payments | भुक्तानी</h2>
     <h3>Record a deduction (feed, advance, loan)</h3>
     <div class="row"><div><label>Farmer</label><select id="dedFarmer"></select></div><div><label>Date</label><input id="dedDate" type="date"></div>
     <div><label>Kind</label><select id="dedKind"><option>feed</option><option>advance</option><option>loan</option><option>other</option></select></div>
@@ -158,7 +159,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-rates" class="card hidden">
-    <h2>Rate charts | दर तालिका</h2>
+    <h2 data-i18n="rates">Rate charts | दर तालिका</h2>
     <p class="note">A new chart applies from its effective date. Old collections keep their old rate. Support price reference: Rs 65 per litre for 4% fat / 8% SNF milk.</p>
     <div id="charts"></div>
     <h3>Add a rate chart (admin only)</h3>
@@ -173,7 +174,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-buyers" class="card hidden">
-    <h2>Buyer management and dues | खरिदकर्ता र बाँकी</h2>
+    <h2 data-i18n="buyers">Buyer management and dues | खरिदकर्ता र बाँकी</h2>
     <div id="dues"></div>
     <h3>Record a dispatch to a buyer</h3>
     <div class="row"><div><label>Buyer name</label><input id="dispBuyer" list="buyerList" placeholder="Dairy Development Corporation"><datalist id="buyerList"></datalist></div>
@@ -188,7 +189,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-reports" class="card hidden">
-    <h2>Reports | प्रतिवेदन</h2>
+    <h2 data-i18n="reports">Reports | प्रतिवेदन</h2>
     <div class="row"><div><label>Cycle start</label><input id="repStart" type="date"></div><div><label>Cycle end</label><input id="repEnd" type="date"></div>
     <div><label>&nbsp;</label><button onclick="exportBillsRep()">Download bills CSV</button></div></div>
     <h3>Buyer dues ageing</h3><div id="ageing"></div>
@@ -196,7 +197,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-expenses" class="card hidden">
-    <h2>Expenses and deductions | खर्च</h2>
+    <h2 data-i18n="expenses">Expenses and deductions | खर्च</h2>
     <p class="note">Centre expenses (transport, feed stock, staff, other). Farmer deductions live under Billing and payments.</p>
     <div class="row"><div><label>Date</label><input id="expDate" type="date"></div><div><label>Kind</label><input id="expKind" placeholder="transport"></div>
     <div><label>Amount (NPR)</label><input id="expAmt" type="number" step="0.01"></div><div><label>Note</label><input id="expNote"></div></div>
@@ -205,7 +206,7 @@ th{color:var(--muted);font-size:13px}
   </section>
 
   <section id="tab-settings" class="card hidden">
-    <h2>Settings, backup and audit | सेटिङ, ब्याकअप</h2>
+    <h2 data-i18n="settings">Settings, backup and audit | सेटिङ, ब्याकअप</h2>
     <div id="centreInfo"></div>
     <h3>Backup</h3>
     <p class="note">Download the database file and keep a copy somewhere safe. Restore replaces the current database, so download a backup first.</p>
@@ -222,6 +223,21 @@ th{color:var(--muted);font-size:13px}
 </main>
 <script>
 const TABS=[['dashboard','Dashboard'],['collect','Collection | संकलन'],['farmers','Farmers'],['ledger','Ledger | Bills'],['billing','Billing / Payments'],['rates','Rate Charts'],['buyers','Buyer Management'],['reports','Dispatch / Reports'],['expenses','Expenses'],['settings','Settings / Backup']];
+// v3: Nepali / English toggle for the main headings. English mode keeps
+// the bilingual headings v2 had; Nepali mode shows Nepali only. The
+// choice is remembered on this computer only (localStorage).
+const I18N={
+ en:{login:'Login | लगइन',dashboard:'Dashboard | ड्यासबोर्ड',collect:'Collect milk | दूध संकलन',farmers:'Farmers | किसानहरू',ledger:'Ledger and bills | खाता र बिल',billing:'Billing and payments | भुक्तानी',rates:'Rate charts | दर तालिका',buyers:'Buyer management and dues | खरिदकर्ता र बाँकी',reports:'Reports | प्रतिवेदन',expenses:'Expenses and deductions | खर्च',settings:'Settings, backup and audit | सेटिङ, ब्याकअप'},
+ ne:{login:'लगइन',dashboard:'ड्यासबोर्ड',collect:'दूध संकलन',farmers:'किसानहरू',ledger:'खाता र बिल',billing:'भुक्तानी',rates:'दर तालिका',buyers:'खरिदकर्ता र बाँकी',reports:'प्रतिवेदन',expenses:'खर्च',settings:'सेटिङ, ब्याकअप'}};
+let LANG='en';
+try{const saved=localStorage.getItem('dudh-lang');if(saved==='ne'||saved==='en')LANG=saved}catch(e){}
+function applyLang(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{const t=I18N[LANG][el.dataset.i18n];if(t)el.textContent=t});
+  document.getElementById('lang-toggle').textContent=LANG==='en'?'नेपाली':'English';
+  try{localStorage.setItem('dudh-lang',LANG)}catch(e){}
+}
+function toggleLang(){LANG=LANG==='en'?'ne':'en';applyLang()}
+applyLang();
 let ME=null, FARMERS=[];
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function npr(v){const n=Number(v||0);return 'NPR '+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}
